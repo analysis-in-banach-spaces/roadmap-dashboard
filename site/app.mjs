@@ -156,7 +156,7 @@ function renderRank() {
     ["Open", true],
     ["Closed", true],
   ];
-  const table = baseTable("Contributor leaderboard", headers);
+  const table = baseTable("Contributors", headers);
   table.tHead.rows[0].lastChild.title = "Closed unmerged";
   const ranking = leaderboard(snapshot.records, chapter);
   for (const r of ranking) {
