@@ -1,5 +1,6 @@
 import { chapters, displayName, leaderboard, matching, refreshStatus, series, statuses } from "./model.mjs";
 import { historyChart } from "./chart.mjs";
+import { newerSnapshot, readPublication } from "./publication.mjs";
 
 const byId = (id) => document.getElementById(id);
 const make = (tag, text, className) => {
@@ -57,6 +58,10 @@ let snapshot;
 let page = 0;
 let fetching = false;
 let firstRender = true;
+let watchUntil = 0;
+const checkTime = new Intl.DateTimeFormat("en-GB", {
+  timeStyle: "medium", timeZone: "Europe/Amsterdam",
+});
 
 function options(select, choices) {
   const previous = select.value;
@@ -381,32 +386,53 @@ function render() {
   firstRender = false;
 }
 
+function feedback(message, className = "refresh-feedback") {
+  const notice = byId("load-status");
+  notice.className = className;
+  notice.textContent = message;
+}
+
 async function refresh(manual = false) {
   if (fetching) return;
   fetching = true;
-  byId("refresh").disabled = true;
+  const button = byId("refresh");
+  button.disabled = true;
+  button.textContent = "Checking…";
+  const watching = Date.now() < watchUntil;
+  if (manual) {
+    feedback("Checking GitHub for a newer snapshot…");
+  }
   try {
-    const response = await fetch("./dashboard.json", { cache: "no-store" });
-    if (!response.ok) throw new Error("Missing snapshot");
-    const next = await response.json();
-    if (next.schema !== 1 || !Array.isArray(next.records) || !next.records.length)
-      throw new Error("Invalid snapshot");
-    if (!snapshot || snapshot.generatedAt !== next.generatedAt) {
+    const { data, checkedGitHub } = await readPublication({ checkGitHub: manual || watching });
+    const previous = snapshot;
+    const next = newerSnapshot(previous, data);
+    if (next !== previous) {
       snapshot = next;
       render();
     } else renderSources();
-    byId("load-status").className = "visually-hidden";
-    byId("load-status").textContent = manual ? "Latest published snapshot loaded." : "";
+    if (previous && next !== previous) {
+      feedback("Loaded new source data from " + formatDate(next.generatedAt) + ".");
+      watchUntil = 0;
+    } else if (manual && !checkedGitHub) {
+      feedback("Showing the last published data. The GitHub checkpoint could not be verified.", "error");
+    } else if (manual) {
+      feedback(`Checked GitHub at ${checkTime.format(new Date())} Amsterdam time. The latest snapshot is from ${formatDate(next.generatedAt)}.`);
+    } else if (watchUntil && !watching) {
+      watchUntil = 0;
+      feedback("A newer snapshot has yet to appear. You can check the run on GitHub.");
+    } else if (byId("load-status").className === "error" && !watching) {
+      feedback("Dashboard data loaded.");
+    }
   } catch {
-    byId("load-status").className = "error";
-    byId("load-status").textContent = snapshot
+    feedback(snapshot
       ? "The latest snapshot could not be loaded. Showing the last available data."
-      : "Dashboard data could not be loaded. Use Refresh data to try again.";
+      : "Dashboard data could not be loaded. Use Check for updates to try again.", "error");
     byId("sync-label").textContent = "Snapshot unavailable";
     byId("sync-label").classList.add("late");
   } finally {
     fetching = false;
-    byId("refresh").disabled = false;
+    button.textContent = "Check for updates";
+    button.disabled = false;
   }
 }
 for (const id of Object.values(filterInputs)) {
@@ -428,9 +454,16 @@ byId("next").addEventListener("click", () => {
 });
 byId("clear").addEventListener("click", () => drill({}));
 byId("refresh").addEventListener("click", () => refresh(true));
+byId("run-refresh").addEventListener("click", () => {
+  watchUntil = Date.now() + 10 * 60000;
+  feedback("Maintainers can choose Run workflow on GitHub and confirm. This page will load the new snapshot when it is ready.");
+});
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) refresh();
 });
+setInterval(() => {
+  if (!document.hidden && Date.now() < watchUntil) refresh();
+}, 10000);
 setInterval(() => {
   if (!document.hidden) refresh();
 }, 60000);

@@ -1,0 +1,41 @@
+name: Check one dashboard refresh interval
+on: workflow_call
+permissions: {}
+
+jobs:
+  check:
+    name: Wait 30 minutes and check the last snapshot
+    environment: dashboard-refresh-timer
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    outputs:
+      due: ${{ steps.age.outputs.due }}
+    steps:
+      - id: age
+        name: Check the published data branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [[ "$head" != "$GITHUB_SHA" ]]; then
+            echo "A newer revision owns the dashboard."
+            echo "due=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          published=$(gh api -H 'Accept: application/vnd.github.raw+json' \
+            "repos/$GITHUB_REPOSITORY/contents/snapshot.json?ref=dashboard-data" --jq .generatedAt)
+          age=$(( $(date -u +%s) - $(date -u -d "$published" +%s) ))
+          echo "Last collection was $age seconds ago."
+          if (( age >= 1800 )); then echo 'due=true'; else echo 'due=false'; fi >> "$GITHUB_OUTPUT"
+  publish:
+    needs: check
+    if: needs.check.outputs.due == 'true'
+    uses: ./.github/workflows/dashboard.yml
+    permissions:
+      contents: write
+      pages: write
+      id-token: write

@@ -2,10 +2,40 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
 import { leaderboard, matching, refreshStatus, series } from "../site/model.mjs";
+import { newerSnapshot, readPublication } from "../site/publication.mjs";
 
 const seed = JSON.parse(fs.readFileSync(new URL("../data/baseline.json", import.meta.url)));
 const records = seed.records.map((r) => ({ ...r, events: [{ at: r.closedAt || r.openedAt }] }));
 const empty = { chapter: "", author: "", status: "", kind: "", search: "" };
+
+test("manual checks read GitHub and stale Pages snapshots recover from the data branch", async () => {
+  const now = Date.parse("2026-12-08T17:00:00Z");
+  const data = (when) => ({ schema: 1, records: [{}], chapters: [], sources: {}, generatedAt: when });
+  const old = data("2026-12-08T15:00:00Z");
+  const fresh = data("2026-12-08T16:59:00Z");
+  const calls = [];
+  function fetchFrom(pages, checkpoint) {
+    return async (url, options) => {
+      assert.equal(options.cache, "no-store");
+      const source = url.startsWith("./") ? "pages" : "checkpoint";
+      calls.push(source);
+      const value = source === "pages" ? pages : checkpoint;
+      return { ok: !!value, json: async () => value };
+    };
+  }
+  const periodic = (pages, checkpoint) => readPublication({ now, fetcher: fetchFrom(pages, checkpoint) });
+  const manual = (pages, checkpoint) => readPublication({ now, checkGitHub: true, fetcher: fetchFrom(pages, checkpoint) });
+  assert.deepEqual(await periodic(fresh, null), { data: fresh, checkedGitHub: false });
+  assert.deepEqual(await manual(old, fresh), { data: fresh, checkedGitHub: true });
+  assert.deepEqual(await periodic(old, fresh), { data: fresh, checkedGitHub: true });
+  assert.deepEqual(calls, ["pages", "checkpoint", "pages", "checkpoint"]);
+  assert.deepEqual(await manual(old, null), { data: old, checkedGitHub: false });
+  assert.deepEqual(await periodic(null, fresh), { data: fresh, checkedGitHub: true });
+  assert.equal((await periodic(old, null)).data.generatedAt, old.generatedAt);
+  assert.equal(newerSnapshot(fresh, old), fresh);
+  assert.equal(newerSnapshot(fresh, { ...fresh }), fresh);
+  await assert.rejects(manual(null, null));
+});
 
 test("the banner distinguishes a missed refresh from a delayed source", () => {
   const generatedAt = "2026-12-08T13:01:55Z";

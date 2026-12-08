@@ -4,6 +4,11 @@ on:
     branches: [main]
   schedule:
     - cron: '28,58 * * * *'
+  workflow_call:
+    inputs:
+      full:
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       full:

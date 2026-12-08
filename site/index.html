@@ -33,8 +33,11 @@
           <h1>Formalization dashboard</h1>
         </div>
         <div class="sync">
-          <span class="sync-label" id="sync-label">Loading data</span><span id="sync-time"></span
-          ><button type="button" class="text-btn" id="refresh">Refresh data</button>
+          <span class="sync-label" id="sync-label">Loading data</span><span id="sync-time"></span>
+          <div class="sync-actions">
+            <button type="button" class="text-btn" id="refresh">Check for updates</button>
+            <a id="run-refresh" href="https://github.com/analysis-in-banach-spaces/roadmap-dashboard/actions/workflows/dashboard.yml" target="_blank" rel="noopener">Refresh sources on GitHub</a>
+          </div>
         </div>
       </div>
       <p id="load-status" role="status" aria-live="polite" class="visually-hidden"></p>

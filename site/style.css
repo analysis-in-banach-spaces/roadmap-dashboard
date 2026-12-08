@@ -199,6 +199,17 @@ h3 {
 .sync-label.late {
   color: #925318;
 }
+.sync-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.9rem;
+}
+.refresh-feedback {
+  margin-bottom: 1rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
 .text-btn {
   background: transparent;
   border: 0;
