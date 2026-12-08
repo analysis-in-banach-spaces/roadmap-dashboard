@@ -360,9 +360,6 @@ td.rank {
   color: var(--muted);
   width: 2.1rem;
 }
-.leaderboard tbody tr:first-child td {
-  font-weight: 650;
-}
 .count-btn {
   border: 0;
   background: transparent;
