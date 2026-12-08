@@ -1,2 +1,28 @@
-# roadmap-dashboard
-Chapter progress and contributors to the formalization of Analysis in Banach Spaces in Lean.
+# Analysis in Banach Spaces dashboard
+
+[Open the dashboard](https://analysis-in-banach-spaces.github.io/roadmap-dashboard/)
+
+The dashboard follows the first three Volume I roadmaps in Tau Ceti. Each implementation pull request is credited once to its submitting account and primary chapter. The PR ledger links to every source and includes the three original roadmap submissions and their approvals.
+
+## Data and updates
+
+The frozen ledger in `data/baseline.json` reproduces the public leaderboard at 11:42 UTC on 8 December 2026. Its 236 records include 159 landed implementations, 54 open implementations, 20 closed unmerged implementations and three original roadmaps. Historical report-backed landings use the recorded closure time when a separate promotion time was unavailable.
+
+GitHub Actions checks GitHub, Forgejo and the public Tau Ceti assessments at 7 and 37 minutes past each hour. It rechecks historical chapter searches and closed submissions on the first successful collection of each UTC day. The `dashboard-data` branch stores the last successful data for each source and the observed PR transitions. A failed source keeps its last verified rows and timestamp. The published page checks for a newer snapshot every minute while visible.
+
+Membership uses the explicit target marker, the PR’s roadmap declaration or its chapter label. A chapter merge report can establish ownership and landing. A native merge to the library’s main branch or its trusted queue confirmation also establishes landing. The two forges use distinct PR identities. A source outage, an unassessed layer and a zero count have distinct displays.
+
+Layer states follow Tau Ceti’s assessment at the named library commit. A newer report from the roadmap repository is accepted when its topic, layer identifiers and README hash agree with the official export. Open the dated assessment for its mathematical context. [Tau Ceti roadmaps](https://taucetiproject.org/structure.html) · [Roadmap repository](https://github.com/TauCetiProject/TauCetiRoadmap)
+
+## Local use
+
+Python 3.11 or later runs the collector with the standard library. Node 20 or later runs the frontend model tests. Run these commands from the repository root.
+
+```sh
+python3 -m unittest discover -s tests
+node --test tests/model.test.mjs
+python3 scripts/collect.py --baseline-only
+python3 -m http.server 8000 --directory site
+```
+
+Open `http://localhost:8000`. For live data, set `GITHUB_TOKEN` to an account token with public read access and run `python3 scripts/collect.py --previous site/dashboard.json`. The unmodified workflow uses GitHub’s repository token. A manual workflow run can request a full reconciliation. Under the repository’s Pages settings, choose GitHub Actions as the publishing source.

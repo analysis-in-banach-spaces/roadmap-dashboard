@@ -1,0 +1,84 @@
+name: Refresh and publish dashboard
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+    inputs:
+      full:
+        description: Reconcile all chapter history
+        type: boolean
+        default: false
+
+concurrency:
+  group: chapter-dashboard-publication
+  cancel-in-progress: false
+permissions: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    outputs:
+      delayed: ${{ steps.collect.outputs.delayed }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check counting and transitions
+        run: |
+          python3 -m unittest discover -s tests
+          node --test tests/model.test.mjs
+      - name: Open snapshot branch
+        shell: bash
+        run: |
+          if git ls-remote --exit-code origin refs/heads/dashboard-data > /dev/null; then
+            git fetch --depth=1 origin refs/heads/dashboard-data
+            git worktree add --detach "$RUNNER_TEMP/checkpoint" FETCH_HEAD
+          else
+            result=$?
+            if [ "$result" != 2 ]; then exit "$result"; fi
+            git worktree add --orphan -b dashboard-data "$RUNNER_TEMP/checkpoint"
+          fi
+      - name: Read public sources
+        id: collect
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          FULL_RECONCILIATION: ${{ inputs.full }}
+        shell: bash
+        run: |
+          args=(--previous "$RUNNER_TEMP/checkpoint/snapshot.json" --output site/dashboard.json)
+          if [ "$FULL_RECONCILIATION" = true ]; then args+=(--full); fi
+          python3 scripts/collect.py "${args[@]}"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - name: Save verified source data for the next run
+        working-directory: ${{ runner.temp }}/checkpoint
+        run: |
+          cp "$GITHUB_WORKSPACE/site/dashboard.json" snapshot.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add snapshot.json
+          git commit -m "Refresh chapter dashboard data"
+          git push origin HEAD:refs/heads/dashboard-data
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@v4
+      - name: Report delayed source checks
+        if: needs.build.outputs.delayed != ''
+        env:
+          DELAYED: ${{ needs.build.outputs.delayed }}
+        run: |
+          echo "::warning::Last verified data was retained for $DELAYED"
+          exit 1

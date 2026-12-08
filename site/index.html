@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Contributor rankings, pull requests and roadmap progress for the first three chapters of Analysis in Banach Spaces in Lean."
+    />
+    <meta name="theme-color" content="#153a3b" />
+    <title>Formalization dashboard · Analysis in Banach Spaces</title>
+    <link rel="stylesheet" href="./style.css" />
+    <script type="module" src="./app.mjs"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to dashboard</a>
+    <header class="mast">
+      <div class="wrap mast-inner">
+        <a class="brand" href="#main"
+          ><span class="book" aria-hidden="true"></span>Analysis in Banach Spaces</a
+        >
+        <nav aria-label="Page navigation">
+          <a href="#contributors">Contributors</a><a href="#progress">Roadmaps</a
+          ><a href="#requests">Pull requests</a>
+        </nav>
+        <a class="repo" href="https://github.com/analysis-in-banach-spaces/roadmap-dashboard">GitHub</a>
+      </div>
+    </header>
+    <main id="main" class="wrap">
+      <div class="intro">
+        <div>
+          <p class="eyebrow">Volume I <span aria-hidden="true">/</span> Chapters 1–3</p>
+          <h1>Formalization dashboard</h1>
+          <p class="subtitle">
+            The Lean formalization of <i>Martingales and Littlewood-Paley Theory</i> in Tau Ceti.
+          </p>
+        </div>
+        <div class="sync">
+          <span class="sync-label" id="sync-label">Loading data</span><span id="sync-time"></span
+          ><button type="button" class="text-btn" id="refresh">Refresh data</button>
+        </div>
+      </div>
+      <p id="load-status" role="status" aria-live="polite" class="visually-hidden"></p>
+      <noscript
+        ><p>
+          This dashboard uses JavaScript to display the <a href="./dashboard.json">public data</a>.
+        </p></noscript
+      >
+      <div id="content" hidden>
+        <section aria-label="Chapter totals" id="cards" class="cards"></section>
+        <div class="overview-grid">
+          <section id="contributors" class="panel leaderboard">
+            <div class="panel-top">
+              <h2>Contributor leaderboard</h2>
+              <label class="inline-label"
+                ><span class="visually-hidden">Leaderboard chapter</span
+                ><select id="rank-chapter"></select
+              ></label>
+            </div>
+            <div id="rank-table" class="table-wrap"></div>
+            <p class="panel-note">
+              One landed implementation PR earns one point for its submitting account. Select a count to see
+              the PRs.
+            </p>
+          </section>
+          <section class="panel history" aria-labelledby="history-title">
+            <div class="panel-top"><h2 id="history-title">Cumulative landings</h2></div>
+            <div class="chart-toolbar">
+              <div id="legend" class="legend"></div>
+              <label
+                ><span class="visually-hidden">Chart time range</span
+                ><select id="range">
+                  <option value="all">All time</option>
+                  <option value="30">30 days</option>
+                  <option value="7">7 days</option>
+                </select></label
+              >
+            </div>
+            <canvas
+              id="chart"
+              tabindex="0"
+              role="img"
+              aria-label="Cumulative landed pull requests by chapter. Use the left and right arrow keys to explore dates."
+              aria-describedby="chart-values"
+            ></canvas>
+            <p class="chart-values" id="chart-values" aria-live="polite"></p>
+          </section>
+        </div>
+        <section class="panel roadmap" id="progress">
+          <div class="panel-top">
+            <h2>Roadmap assessments</h2>
+            <a href="https://taucetiproject.org/structure.html">Tau Ceti roadmaps</a>
+          </div>
+          <p class="section-intro">
+            Each layer is a group of mathematical goals. Expand a chapter to see the reported state and the
+            work remaining.
+          </p>
+          <div id="layers" class="layer-list"></div>
+        </section>
+        <section class="panel activity" id="activity">
+          <div class="panel-top"><h2>Recent activity</h2></div>
+          <ol id="event-list" class="event-list"></ol>
+        </section>
+        <section class="panel ledger" id="requests" aria-labelledby="requests-title">
+          <div class="panel-top">
+            <h2 id="requests-title" tabindex="-1">Pull requests</h2>
+            <button id="clear" class="text-btn" type="button">Clear filters</button>
+          </div>
+          <div class="filters">
+            <label>Search<input type="search" id="search" placeholder="PR number, title or account" /></label>
+            <label>Chapter<select id="filter-chapter"></select></label
+            ><label>Contributor<select id="filter-author"></select></label>
+            <label
+              >Status<select id="filter-status">
+                <option value="">All statuses</option>
+                <option value="landed">Landed</option>
+                <option value="open">Open</option>
+                <option value="closed">Closed unmerged</option>
+              </select></label
+            >
+            <label
+              >Type<select id="filter-kind">
+                <option value="">All types</option>
+                <option value="implementation">Implementation</option>
+                <option value="roadmap">Original roadmap</option>
+              </select></label
+            >
+          </div>
+          <div id="pr-table" class="table-wrap"></div>
+          <div class="pager">
+            <span id="count" role="status"></span>
+            <div>
+              <button type="button" id="prev">Previous</button><button type="button" id="next">Next</button>
+            </div>
+          </div>
+        </section>
+        <section class="notes">
+          <details>
+            <summary>Sources, counting rules and roadmap credits</summary>
+            <div class="notes-body">
+              <p>
+                Implementation PRs are credited to the submitting account under their primary chapter. A
+                landing is confirmed by a merge to the library’s main branch, a merge queue receipt, or the
+                chapter’s merge report. Historical report-backed landings use the recorded PR closure time
+                when a promotion timestamp is unavailable. Reopenings show the update time at which they were
+                observed.
+              </p>
+              <p>
+                Layer states come from the dated Tau Ceti assessment. They describe the roadmap’s goals. A
+                percentage of the textbook proved would require a separate, dated result-by-result audit.
+              </p>
+              <div>
+                <h3>Original roadmap credits</h3>
+                <ul id="credits"></ul>
+              </div>
+              <div>
+                <h3>Last successful source checks</h3>
+                <ul id="source-times"></ul>
+              </div>
+            </div>
+          </details>
+        </section>
+      </div>
+    </main>
+    <footer>
+      <div class="wrap">
+        <span>Analysis in Banach Spaces</span><a href="./dashboard.json">Download data (JSON)</a
+        ><a href="https://github.com/analysis-in-banach-spaces/roadmap-dashboard">Source code</a>
+      </div>
+    </footer>
+  </body>
+</html>
