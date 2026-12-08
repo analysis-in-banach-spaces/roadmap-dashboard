@@ -1,4 +1,4 @@
-import { chapters, displayName, leaderboard, matching, series, statuses } from "./model.mjs";
+import { chapters, displayName, leaderboard, matching, refreshStatus, series, statuses } from "./model.mjs";
 import { historyChart } from "./chart.mjs";
 
 const byId = (id) => document.getElementById(id);
@@ -352,14 +352,12 @@ function renderSources() {
     times.append(
       make(
         "li",
-        `${names[key]} · ${formatDate(s.lastSuccess)}${s.failedAt ? " · latest check delayed" : ""}`,
+        `${names[key]} · ${formatDate(s.lastSuccess)}${s.failedAt ? " · check failed " + formatDate(s.failedAt) : ""}`,
       ),
     );
-  const late = Object.values(snapshot.sources).some(
-    (s) => !s.lastSuccess || s.failedAt || Date.now() - Date.parse(s.lastSuccess) > 3600000,
-  );
-  byId("sync-label").textContent = late ? "Source updates delayed" : "Updated every 30 minutes";
-  byId("sync-label").classList.toggle("late", late);
+  const status = refreshStatus(snapshot, names);
+  byId("sync-label").textContent = status.label;
+  byId("sync-label").classList.toggle("late", status.delayed);
   byId("sync-time").textContent = "Snapshot " + formatDate(snapshot.generatedAt);
 }
 
@@ -404,7 +402,7 @@ async function refresh(manual = false) {
     byId("load-status").textContent = snapshot
       ? "The latest snapshot could not be loaded. Showing the last available data."
       : "Dashboard data could not be loaded. Use Refresh data to try again.";
-    byId("sync-label").textContent = "Update delayed";
+    byId("sync-label").textContent = "Snapshot unavailable";
     byId("sync-label").classList.add("late");
   } finally {
     fetching = false;

@@ -4,6 +4,19 @@ export const people = { elorist: "Emiel Lorist", jmamvanneerven: "Jan van Neerve
 export const displayName = (account) => people[account] || account;
 export const day = 86400000;
 
+export function refreshStatus(snapshot, sourceNames, now = Date.now()) {
+  const cutoff = now - 60 * 60 * 1000;
+  const isRecent = (timestamp) => Date.parse(timestamp) >= cutoff;
+  if (!isRecent(snapshot.generatedAt)) return { label: "Dashboard refresh overdue", delayed: true };
+
+  const delayed = Object.entries(snapshot.sources)
+    .filter(([, source]) => source.failedAt || !isRecent(source.lastSuccess))
+    .map(([key]) => sourceNames[key] || key);
+  if (!delayed.length) return { label: "All sources checked", delayed: false };
+  const sources = new Intl.ListFormat("en").format(delayed);
+  return { label: `${sources} ${delayed.length === 1 ? "check" : "checks"} delayed`, delayed: true };
+}
+
 export function leaderboard(records, chapter = 0) {
   const authors = new Map();
   for (const row of records) {
