@@ -46,7 +46,6 @@ export function historyChart(canvas, readout) {
     colors.forEach((color, chapter) => {
       ctx.strokeStyle = color;
       ctx.lineWidth = 2.5;
-      ctx.setLineDash([[], [7, 3], [2, 3]][chapter]);
       ctx.beginPath();
       points.forEach((point, i) => {
         if (i === 0) ctx.moveTo(x(i), y(point.counts[chapter]));
@@ -58,13 +57,11 @@ export function historyChart(canvas, readout) {
       ctx.stroke();
     });
     ctx.lineWidth = 1;
-    ctx.setLineDash([3, 3]);
     ctx.strokeStyle = "#8b9b93";
     ctx.beginPath();
     ctx.moveTo(x(selected), top);
     ctx.lineTo(x(selected), height - bottom);
     ctx.stroke();
-    ctx.setLineDash([]);
     colors.forEach((color, i) => {
       ctx.fillStyle = color;
       ctx.beginPath();

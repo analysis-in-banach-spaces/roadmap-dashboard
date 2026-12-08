@@ -391,12 +391,6 @@ td.rank {
   width: 13px;
   border-top: 3px solid var(--accent);
 }
-.legend .ch2 {
-  border-top-style: dashed;
-}
-.legend .ch3 {
-  border-top-style: dotted;
-}
 #chart {
   display: block;
   width: 100%;
