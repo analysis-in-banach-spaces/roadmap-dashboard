@@ -17,8 +17,12 @@ test("manual checks read GitHub and stale Pages snapshots recover from the data 
   function fetchFrom(pages, checkpoint) {
     return async (url, options) => {
       assert.equal(options.cache, "no-store");
-      const source = url.startsWith("./") ? "pages" : "checkpoint";
+      const source = url.startsWith("./") ? "pages" : new URL(url).hostname;
       calls.push(source);
+      if (source === "api.github.com") {
+        assert.equal(new URL(url).searchParams.get("ref"), "dashboard-data");
+        assert.equal(options.headers.Accept, "application/vnd.github.raw+json");
+      }
       const value = source === "pages" ? pages : checkpoint;
       return { ok: !!value, json: async () => value };
     };
@@ -27,10 +31,10 @@ test("manual checks read GitHub and stale Pages snapshots recover from the data 
   const manual = (pages, checkpoint) => readPublication({ now, checkGitHub: true, fetcher: fetchFrom(pages, checkpoint) });
   assert.deepEqual(await periodic(fresh, null), { data: fresh, checkedGitHub: false });
   assert.deepEqual(await manual(old, fresh), { data: fresh, checkedGitHub: true });
-  assert.deepEqual(await periodic(old, fresh), { data: fresh, checkedGitHub: true });
-  assert.deepEqual(calls, ["pages", "checkpoint", "pages", "checkpoint"]);
+  assert.deepEqual(await periodic(old, fresh), { data: fresh, checkedGitHub: false });
+  assert.deepEqual(calls, ["pages", "api.github.com", "pages", "raw.githubusercontent.com"]);
   assert.deepEqual(await manual(old, null), { data: old, checkedGitHub: false });
-  assert.deepEqual(await periodic(null, fresh), { data: fresh, checkedGitHub: true });
+  assert.deepEqual(await periodic(null, fresh), { data: fresh, checkedGitHub: false });
   assert.equal((await periodic(old, null)).data.generatedAt, old.generatedAt);
   assert.equal(newerSnapshot(fresh, old), fresh);
   assert.equal(newerSnapshot(fresh, { ...fresh }), fresh);

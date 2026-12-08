@@ -59,6 +59,7 @@ let page = 0;
 let fetching = false;
 let firstRender = true;
 let watchUntil = 0;
+let nextGitHubCheck = 0;
 const checkTime = new Intl.DateTimeFormat("en-GB", {
   timeStyle: "medium", timeZone: "Europe/Amsterdam",
 });
@@ -403,7 +404,9 @@ async function refresh(manual = false) {
     feedback("Checking GitHub for a newer snapshot…");
   }
   try {
-    const { data, checkedGitHub } = await readPublication({ checkGitHub: manual || watching });
+    const checkGitHub = manual || (watching && Date.now() >= nextGitHubCheck);
+    if (checkGitHub) nextGitHubCheck = Date.now() + 60000;
+    const { data, checkedGitHub } = await readPublication({ checkGitHub });
     const previous = snapshot;
     const next = newerSnapshot(previous, data);
     if (next !== previous) {
@@ -456,6 +459,7 @@ byId("clear").addEventListener("click", () => drill({}));
 byId("refresh").addEventListener("click", () => refresh(true));
 byId("run-refresh").addEventListener("click", () => {
   watchUntil = Date.now() + 10 * 60000;
+  nextGitHubCheck = 0;
   feedback("Maintainers can choose Run workflow on GitHub and confirm. This page will load the new snapshot when it is ready.");
 });
 document.addEventListener("visibilitychange", () => {

@@ -1,12 +1,15 @@
 const pages = "./dashboard.json";
-const checkpoint = "https://raw.githubusercontent.com/analysis-in-banach-spaces/roadmap-dashboard/dashboard-data/snapshot.json";
+const repository = "analysis-in-banach-spaces/roadmap-dashboard";
+const checkpoint = `https://api.github.com/repos/${repository}/contents/snapshot.json?ref=dashboard-data`;
+const cachedCheckpoint = `https://raw.githubusercontent.com/${repository}/dashboard-data/snapshot.json`;
 const halfHour = 30 * 60 * 1000;
 
 async function readSnapshot(url, key, fetcher) {
-  const response = await fetcher(`${url}?v=${key}`, {
+  const response = await fetcher(`${url}${url.includes("?") ? "&" : "?"}v=${key}`, {
     cache: "no-store",
     credentials: "omit",
-    signal: AbortSignal.timeout(15000),
+    headers: url === checkpoint ? { Accept: "application/vnd.github.raw+json" } : {},
+    signal: AbortSignal.timeout?.(15000),
   });
   if (!response.ok) throw new Error("Could not read the dashboard snapshot");
   const data = await response.json();
@@ -35,8 +38,8 @@ export async function readPublication({ checkGitHub = false, now = Date.now(), f
     }
   }
   try {
-    const saved = await read(checkpoint);
-    return { data: newerSnapshot(published, saved), checkedGitHub: true };
+    const saved = await read(checkGitHub ? checkpoint : cachedCheckpoint);
+    return { data: newerSnapshot(published, saved), checkedGitHub: checkGitHub };
   } catch (error) {
     if (checkGitHub) published = await read(pages);
     if (!published) throw error;

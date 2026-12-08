@@ -1,5 +1,10 @@
 name: Check one dashboard refresh interval
-on: workflow_call
+on:
+  workflow_call:
+    inputs:
+      interval:
+        type: number
+        required: true
 permissions: {}
 
 jobs:
@@ -35,6 +40,8 @@ jobs:
     needs: check
     if: needs.check.outputs.due == 'true'
     uses: ./.github/workflows/dashboard.yml
+    with:
+      artifact_name: github-pages-${{ inputs.interval }}-${{ github.run_attempt }}
     permissions:
       contents: write
       pages: write
