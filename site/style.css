@@ -350,6 +350,13 @@ td:last-child {
 tbody tr:last-child td {
   border-bottom: 0;
 }
+.leaderboard tfoot th,
+.leaderboard tfoot td {
+  border-top: 2px solid var(--line);
+  border-bottom: 0;
+  font-weight: 650;
+  color: var(--ink);
+}
 .num {
   text-align: right;
   white-space: nowrap;

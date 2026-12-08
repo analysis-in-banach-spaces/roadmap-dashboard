@@ -158,7 +158,8 @@ function renderRank() {
   ];
   const table = baseTable("Contributor leaderboard", headers);
   table.tHead.rows[0].lastChild.title = "Closed unmerged";
-  for (const r of leaderboard(snapshot.records, chapter)) {
+  const ranking = leaderboard(snapshot.records, chapter);
+  for (const r of ranking) {
     const tr = table.tBodies[0].insertRow();
     const who = make("td", displayName(r.author), "author");
     who.title = r.author;
@@ -180,6 +181,19 @@ function renderRank() {
           status === "landed",
         ),
       );
+  }
+  const total = table.createTFoot().insertRow();
+  const label = make("th", "All contributors");
+  label.colSpan = 2;
+  label.scope = "row";
+  total.append(label);
+  for (const n of visible) {
+    const count = ranking.reduce((sum, r) => sum + r.chapters[n], 0);
+    total.append(countCell(count, `All contributors, chapter ${n}, landed`, { chapter: n, status: "landed" }));
+  }
+  for (const status of Object.keys(statuses)) {
+    const count = ranking.reduce((sum, r) => sum + r[status], 0);
+    total.append(countCell(count, `All contributors, ${statuses[status]}`, { chapter, status }, status === "landed"));
   }
   byId("rank-table").replaceChildren(table);
 }
