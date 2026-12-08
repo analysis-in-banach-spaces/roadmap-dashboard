@@ -59,6 +59,10 @@ jobs:
           args=(--previous "$RUNNER_TEMP/checkpoint/snapshot.json" --output site/dashboard.json)
           if [ "$FULL_RECONCILIATION" = true ]; then args+=(--full); fi
           python3 scripts/collect.py "${args[@]}"
+      - name: Version browser scripts and styles
+        shell: bash
+        run: |
+          sed -Ei "s#(\./[[:alnum:]_-]+\.(mjs|css))\"#\1?rev=$GITHUB_SHA\"#g" site/index.html site/*.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
           name: ${{ inputs.artifact_name || 'github-pages' }}
