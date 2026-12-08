@@ -300,15 +300,11 @@ h3 {
 .section-label {
   margin-bottom: 0.25rem;
 }
-.panel-note,
 .section-intro,
 .chart-values,
 .pager {
   color: var(--muted);
   font-size: 0.875rem;
-}
-.panel-note {
-  margin-top: 0.9rem;
 }
 .section-intro {
   margin: -0.25rem 0 1rem;
