@@ -1,7 +1,11 @@
-const colors = ["#00695a", "#2760a3", "#a94430"];
 const shortDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
 export function historyChart(canvas, readout) {
+  const style = getComputedStyle(canvas);
+  const colors = ["--green", "--blue", "--red"].map((name) => style.getPropertyValue(name).trim());
+  const labelColor = style.getPropertyValue("--muted").trim();
+  const gridColor = style.getPropertyValue("--line").trim();
+  const cursorColor = style.getPropertyValue("--line-strong").trim();
   let points = [];
   let selected = 0;
   const left = 39,
@@ -27,11 +31,11 @@ export function historyChart(canvas, readout) {
     const x = (n) => left + ((width - left - right) * n) / Math.max(1, points.length - 1);
     const y = (v) => height - bottom - (v / ceiling) * (height - top - bottom);
     ctx.font = '12px "Segoe UI", Arial, sans-serif';
-    ctx.fillStyle = "#526661";
+    ctx.fillStyle = labelColor;
     ctx.textAlign = "right";
     for (let tick = 0; tick <= ceiling; tick += step) {
       ctx.fillText(String(tick), left - 8, y(tick) + 4);
-      ctx.strokeStyle = "#dce5e0";
+      ctx.strokeStyle = gridColor;
       ctx.beginPath();
       ctx.moveTo(left, y(tick));
       ctx.lineTo(width - right, y(tick));
@@ -57,7 +61,7 @@ export function historyChart(canvas, readout) {
       ctx.stroke();
     });
     ctx.lineWidth = 1;
-    ctx.strokeStyle = "#8b9b93";
+    ctx.strokeStyle = cursorColor;
     ctx.beginPath();
     ctx.moveTo(x(selected), top);
     ctx.lineTo(x(selected), height - bottom);
