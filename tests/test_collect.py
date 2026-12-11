@@ -34,6 +34,32 @@ class DashboardTest(unittest.TestCase):
         self.assertEqual(sources.assigned_chapter(issue), 3)
         issue["body"] = '<!--tauceti-target:v1 {"focus":"OperatorsOnBochnerSpaces","id":"Layer 1"}-->'
         self.assertEqual(sources.assigned_chapter(issue), 2)
+        issue["body"] = "Roadmap: UMDSpaces"
+        self.assertEqual(sources.assigned_chapter(issue), 4)
+
+    def test_new_topic_backfills_each_forge_once(self):
+        end = sources.parse_time("2026-12-11T12:00:00Z")
+        for forge in ("github", "forgejo"):
+            meta = {"lastFull": sources.stamp(end), "lastSuccess": sources.stamp(end)}
+            snapshot = {"records": [], "sources": {forge: meta}}
+            with patch.object(sources, "discover", return_value=[]) as discover:
+                collect.sync_forge(snapshot, forge, {}, end, False)
+                discover.assert_called_with(forge, collect.START, end, True)
+                collect.sync_forge(snapshot, forge, {}, end, False)
+                discover.assert_called_with(forge, end - collect.timedelta(hours=2), end, False)
+
+    def test_newly_merged_roadmap_before_first_export(self):
+        payload = {"rows": [], "exported_at": "2026-12-11T06:47:00Z"}
+        readme = "## Layer 1: Finite tests\n### 1.1 Signs\n## Layer 2: Decompositions\n"
+        with patch.dict(sources.TOPICS, {4: "UMDSpaces"}, clear=True), \
+                patch.object(sources, "get", side_effect=[payload, readme, None]):
+            chapters, exported = sources.assessments()
+        self.assertEqual(exported, payload["exported_at"])
+        chapter, = chapters
+        self.assertIsNone(chapter["assessmentAt"])
+        self.assertEqual(chapter["roadmapUrl"], f"{sources.ROADMAP}/UMDSpaces/README.md")
+        self.assertEqual([(layer["title"], layer["state"]) for layer in chapter["layers"]],
+                         [("Layer 1: Finite tests", "unassessed"), ("Layer 2: Decompositions", "unassessed")])
 
     def test_queue_landing_and_replay(self):
         proof = ({"label": "Queue", "url": self.jan["url"] + "#issuecomment-1"}, self.issue["closed_at"])
@@ -71,7 +97,15 @@ class DashboardTest(unittest.TestCase):
                 patch.object(sources, "report_landings", return_value={"github": {}, "forgejo": {}}), \
                 patch.object(sources, "assessments", return_value=([], "2026-12-08T10:00:00Z")):
             result, errors = collect.refresh(self.seed)
-        self.assertEqual(result["records"], old)
+            replay, _ = collect.refresh(result)
+        self.assertEqual(self.seed["records"], old)
+        self.assertEqual(result["records"][:-1], old)
+        roadmap = result["records"][-1]
+        self.assertEqual((roadmap["chapter"], roadmap["kind"], roadmap["number"], roadmap["reviewer"]),
+                         (4, "roadmap", 4937, "bjbraams"))
+        self.assertEqual(roadmap["events"], [{"type": "opened", "at": roadmap["openedAt"]},
+                                             {"type": "landed", "at": roadmap["landedAt"]}])
+        self.assertEqual(replay["records"], result["records"])
         self.assertEqual(errors, ["github", "forgejo"])
         self.assertEqual(result["sources"]["github"]["lastSuccess"], self.seed["baselineAt"])
 

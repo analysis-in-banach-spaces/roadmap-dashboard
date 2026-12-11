@@ -1,4 +1,4 @@
-"""Public, read-only sources for the three Analysis in Banach Spaces roadmaps."""
+"""Public, read-only sources for the Analysis in Banach Spaces roadmaps."""
 
 import hashlib
 import json
@@ -10,7 +10,7 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
-TOPICS = {1: "BochnerSpaces", 2: "OperatorsOnBochnerSpaces", 3: "BanachValuedMartingales"}
+TOPICS = {1: "BochnerSpaces", 2: "OperatorsOnBochnerSpaces", 3: "BanachValuedMartingales", 4: "UMDSpaces"}
 CHAPTER = {name.casefold(): n for n, name in TOPICS.items()}
 LIBRARY = "TauCetiProject/TauCeti"
 GH = "https://api.github.com"
@@ -167,12 +167,28 @@ def report_landings():
     return result
 
 
-def assessments():
+def unassessed_roadmap(name):
+    readme = get(f"{RAW}/{name}/README.md", raw=True)
+    headings = re.findall(r"^## (Layer [0-9]+):[ \t]+(.+)$", readme, re.M)
+    if not headings:
+        raise ValueError(f"No roadmap layers found for {name}")
+    return {"layer_ids": [key for key, _ in headings],
+            "layers": [f"{key}: {title}" for key, title in headings],
+            "states": ["unassessed"] * len(headings), "assessment": {},
+            "readme_sha": hashlib.sha256(readme.encode()).hexdigest()}
+
+
+def assessments(previous=()):
     payload = get(PROGRESS)
     rows = {r["name"]: r for r in payload["rows"] if r["name"] in TOPICS.values()}
+    assessed = {chapter["topic"] for chapter in previous if chapter["assessmentAt"]}
     result = []
     for chapter, name in TOPICS.items():
-        row = rows[name]
+        row = rows.get(name)
+        if row is None:
+            if name in assessed:
+                raise ValueError(f"Previously assessed roadmap missing from export: {name}")
+            row = unassessed_roadmap(name)
         ids, titles, states = row["layer_ids"], row["layers"], row["states"]
         if not len(ids) == len(titles) == len(states) or not ids or not set(states) <= STATES:
             raise ValueError(f"Unrecognized layer schema for {name}")

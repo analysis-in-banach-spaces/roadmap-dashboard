@@ -1,0 +1,20 @@
+[
+  {
+    "chapter": 4,
+    "kind": "roadmap",
+    "author": "elorist",
+    "forge": "github",
+    "number": 4937,
+    "title": "Add roadmap for UMD spaces",
+    "url": "https://github.com/TauCetiProject/TauCetiRoadmap/pull/4937",
+    "status": "landed",
+    "openedAt": "2026-12-09T15:09:52Z",
+    "closedAt": "2026-12-11T07:42:38Z",
+    "landedAt": "2026-12-11T07:42:38Z",
+    "reviewer": "bjbraams",
+    "evidence": {
+      "label": "Approved by bjbraams",
+      "url": "https://github.com/TauCetiProject/TauCetiRoadmap/pull/4937#pullrequestreview-6294503543"
+    }
+  }
+]

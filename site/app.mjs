@@ -1,4 +1,4 @@
-import { chapters, displayName, leaderboard, matching, refreshStatus, series, statuses } from "./model.mjs";
+import { chapterNumbers, chapters, displayName, leaderboard, matching, refreshStatus, series, statuses } from "./model.mjs";
 import { historyChart } from "./chart.mjs";
 import { newerSnapshot, readPublication } from "./publication.mjs";
 
@@ -71,7 +71,7 @@ function options(select, choices) {
 }
 const chapterOptions = [
   ["", "All chapters"],
-  ...chapters.slice(1).map((_, i) => [String(i + 1), "Chapter " + (i + 1)]),
+  ...chapterNumbers.map((n) => [String(n), "Chapter " + n]),
 ];
 options(byId("rank-chapter"), chapterOptions);
 options(byId("filter-chapter"), chapterOptions);
@@ -123,12 +123,11 @@ function baseTable(label, headers) {
 function renderCards() {
   const cards = byId("cards");
   cards.replaceChildren();
-  chapters.slice(1).forEach((title, i) => {
-    const chapter = i + 1;
+  chapterNumbers.forEach((chapter) => {
     const rows = snapshot.records.filter((r) => r.chapter === chapter && r.kind === "implementation");
     const card = make("article", undefined, "card ch" + chapter);
     const heading = make("h2");
-    const anchor = link(title, "#layer-" + chapter);
+    const anchor = link(chapters[chapter], "#layer-" + chapter);
     anchor.addEventListener("click", () => {
       const details = byId("layer-" + chapter);
       if (details) details.open = true;
@@ -153,7 +152,7 @@ function renderCards() {
 
 function renderRank() {
   const chapter = Number(byId("rank-chapter").value);
-  const visible = chapter ? [] : [1, 2, 3];
+  const visible = chapter ? [] : chapterNumbers;
   const headers = [
     ["Rank"],
     ["Contributor"],
@@ -208,10 +207,9 @@ function renderHistory() {
   drawHistory(series(snapshot.records, snapshot.generatedAt, byId("range").value));
 }
 const legend = byId("legend");
-for (const n of [1, 2, 3]) {
+for (const n of chapterNumbers) {
   const item = make("span");
   const line = make("i", undefined, "ch" + n);
-  if (n === 1) line.style.setProperty("--accent", "var(--green)");
   item.append(line, "Ch. " + n);
   legend.append(item);
 }

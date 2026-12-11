@@ -1,4 +1,5 @@
-export const chapters = ["", "Bochner spaces", "Operators on Bochner spaces", "Banach-valued martingales"];
+export const chapters = ["", "Bochner spaces", "Operators on Bochner spaces", "Banach-valued martingales", "UMD spaces"];
+export const chapterNumbers = chapters.slice(1).map((_, i) => i + 1);
 export const statuses = { landed: "Landed", open: "Open", closed: "Closed unmerged" };
 export const people = { elorist: "Emiel Lorist", jmamvanneerven: "Jan van Neerven" };
 export const displayName = (account) => people[account] || account;
@@ -23,7 +24,7 @@ export function leaderboard(records, chapter = 0) {
     if (row.kind !== "implementation" || (chapter && row.chapter !== chapter)) continue;
     const key = row.author.toLowerCase();
     if (!authors.has(key)) {
-      authors.set(key, { author: row.author, chapters: [0, 0, 0, 0], landed: 0, open: 0, closed: 0 });
+      authors.set(key, { author: row.author, chapters: chapters.map(() => 0), landed: 0, open: 0, closed: 0 });
     }
     const entry = authors.get(key);
     entry[row.status]++;
@@ -59,7 +60,7 @@ export function matching(records, filters) {
 }
 
 export function series(records, generatedAt, range) {
-  const counts = [0, 0, 0];
+  const counts = chapterNumbers.map(() => 0);
   const changes = new Map();
   const utcDay = (iso) => Date.parse(iso.slice(0, 10) + "T00:00:00Z");
   const first = Math.min(...records.map((r) => utcDay(r.openedAt)));
@@ -71,7 +72,7 @@ export function series(records, generatedAt, range) {
     if (when < start) {
       counts[r.chapter - 1]++;
     } else {
-      if (!changes.has(when)) changes.set(when, [0, 0, 0]);
+      if (!changes.has(when)) changes.set(when, chapterNumbers.map(() => 0));
       changes.get(when)[r.chapter - 1]++;
     }
   }

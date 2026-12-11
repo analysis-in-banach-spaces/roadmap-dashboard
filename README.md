@@ -2,11 +2,13 @@
 
 [Open the dashboard](https://analysis-in-banach-spaces.github.io/roadmap-dashboard/)
 
-The dashboard follows the first three Volume I roadmaps in Tau Ceti. Each implementation pull request is credited once to its submitting account and primary chapter. The PR ledger links to every source and includes the three original roadmap submissions and their approvals.
+The dashboard follows the first four Volume I roadmaps in Tau Ceti, from Bochner spaces to UMD spaces. Each implementation pull request is credited once to its submitting account and primary chapter. The PR ledger links to every source and includes the original roadmap submissions and their approvals.
 
 ## Data and updates
 
 The frozen ledger in `data/baseline.json` reproduces the public leaderboard at 11:42 UTC on 8 December 2026. Its 236 records include 159 landed implementations, 54 open implementations, 20 closed unmerged implementations and three original roadmaps. Historical report-backed landings use the recorded closure time when a separate promotion time was unavailable.
+
+Live snapshots add subsequent roadmap approvals from `data/roadmap-additions.json`. When a roadmap first merges, the dashboard lists its published layers as unassessed until Tau Ceti reports on them. Adding a chapter triggers a full history check on each forge.
 
 GitHub Actions schedules checks of GitHub, Forgejo and the public Tau Ceti assessments at 28 and 58 minutes past each hour. It rechecks historical chapter searches and closed submissions on the first successful collection of each UTC day. The `dashboard-data` branch stores the last successful data for each source and the observed PR transitions. A failed source keeps its last verified rows and timestamp.
 

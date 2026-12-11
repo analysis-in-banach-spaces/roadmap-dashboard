@@ -2,7 +2,7 @@ const shortDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "sho
 
 export function historyChart(canvas, readout) {
   const style = getComputedStyle(canvas);
-  const colors = ["--green", "--blue", "--red"].map((name) => style.getPropertyValue(name).trim());
+  const colors = ["--green", "--blue", "--red", "--amber"].map((name) => style.getPropertyValue(name).trim());
   const labelColor = style.getPropertyValue("--muted").trim();
   const gridColor = style.getPropertyValue("--line").trim();
   const cursorColor = style.getPropertyValue("--line-strong").trim();

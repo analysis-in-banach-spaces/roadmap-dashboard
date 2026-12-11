@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
-import { leaderboard, matching, refreshStatus, series } from "../site/model.mjs";
+import { chapterNumbers, leaderboard, matching, refreshStatus, series } from "../site/model.mjs";
 import { newerSnapshot, readPublication } from "../site/publication.mjs";
 
 const seed = JSON.parse(fs.readFileSync(new URL("../data/baseline.json", import.meta.url)));
@@ -74,7 +74,7 @@ test("historical contributor rankings and drill-down agree for every cell", () =
     leaderboard(records).map((r) => [r.author, r.landed, r.open, r.closed]),
     expected,
   );
-  for (const chapter of [0, 1, 2, 3]) {
+  for (const chapter of [0, ...chapterNumbers]) {
     for (const r of leaderboard(records, chapter)) {
       for (const status of ["landed", "open", "closed"]) {
         assert.equal(
@@ -87,7 +87,18 @@ test("historical contributor rankings and drill-down agree for every cell", () =
 });
 test("date range preserves cumulative totals and PR number search", () => {
   for (const range of ["all", "30", "7"]) {
-    assert.deepEqual(series(records, seed.cutoff, range).at(-1).counts, [98, 61, 0]);
+    assert.deepEqual(series(records, seed.cutoff, range).at(-1).counts, [98, 61, 0, 0]);
   }
   assert.equal(matching(records, { ...empty, search: "#52818" })[0].author, "jmamvanneerven");
+});
+
+test("chapter four credits the roadmap separately from implementation landings", () => {
+  const [approval] = JSON.parse(fs.readFileSync(new URL("../data/roadmap-additions.json", import.meta.url)));
+  const roadmap = { ...approval, events: [{ at: approval.landedAt }] };
+  const implementation = { ...roadmap, number: 123, kind: "implementation" };
+  assert.deepEqual(leaderboard([roadmap], 4), []);
+  const both = [roadmap, implementation];
+  assert.deepEqual(leaderboard(both, 4)[0].chapters, [0, 0, 0, 0, 1]);
+  assert.deepEqual(series(both, approval.landedAt, "7").at(-1).counts, [0, 0, 0, 1]);
+  assert.deepEqual(matching(both, { ...empty, chapter: "4", kind: "roadmap" }), [roadmap]);
 });

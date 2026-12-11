@@ -25,12 +25,17 @@ def canonical_url(forge, number):
     return f"{sources.FORGE}/{sources.LIBRARY}/pulls/{number}"
 
 
+def initial_events(row):
+    events = [{"type": "opened", "at": row["openedAt"]}]
+    if row["status"] != "open":
+        events.append({"type": row["status"], "at": row.get("landedAt") or row["closedAt"]})
+    return events
+
+
 def baseline():
     frozen = load_json(ROOT / "data/baseline.json")
     for row in frozen["records"]:
-        row["events"] = [{"type": "opened", "at": row["openedAt"]}]
-        if row["status"] != "open":
-            row["events"].append({"type": row["status"], "at": row.get("landedAt") or row["closedAt"]})
+        row["events"] = initial_events(row)
     return {"schema": 1, "baselineAt": frozen["cutoff"], "generatedAt": frozen["cutoff"],
             "records": frozen["records"], "chapters": [], "sources": {
                 name: {"lastSuccess": frozen["cutoff"] if name in ("github", "forgejo") else None}
@@ -107,7 +112,8 @@ def sync_record(forge, issue, previous, report_chapter, full):
 def sync_forge(snapshot, forge, reports, end, force_full):
     meta = snapshot["sources"][forge]
     today = sources.stamp(end)[:10]
-    full = force_full or (meta.get("lastFull") or "")[:10] != today
+    topics = list(sources.TOPICS.values())
+    full = force_full or meta.get("topics") != topics or (meta.get("lastFull") or "")[:10] != today
     start = START if full else max(START, sources.parse_time(meta["lastSuccess"]) - timedelta(hours=2))
     known = {row["number"]: row for row in snapshot["records"] if row["forge"] == forge and row["kind"] == "implementation"}
     found = {issue["number"]: issue for issue in sources.discover(forge, start, end, full)}
@@ -124,6 +130,7 @@ def sync_forge(snapshot, forge, reports, end, force_full):
     snapshot["records"] = [r for r in snapshot["records"] if r["forge"] != forge or r["kind"] != "implementation"] + list(rows.values())
     if full:
         meta["lastFull"] = sources.stamp(end)
+        meta["topics"] = topics
 
 
 def refresh(snapshot, force_full=False):
@@ -131,6 +138,11 @@ def refresh(snapshot, force_full=False):
     when = sources.stamp(end)
     snapshot = copy.deepcopy(snapshot)
     snapshot["generatedAt"] = when
+    known_urls = {row["url"] for row in snapshot["records"]}
+    for row in load_json(ROOT / "data/roadmap-additions.json"):
+        if row["url"] not in known_urls:
+            snapshot["records"].append({**row, "events": initial_events(row)})
+            known_urls.add(row["url"])
     errors = []
 
     def run(name, action):
@@ -150,7 +162,7 @@ def refresh(snapshot, force_full=False):
     reports = run("reports", sources.report_landings) or {"github": {}, "forgejo": {}}
     for forge in ("github", "forgejo"):
         run(forge, lambda: sync_forge(snapshot, forge, reports[forge], end, force_full))
-    coverage = run("coverage", sources.assessments)
+    coverage = run("coverage", lambda: sources.assessments(snapshot["chapters"]))
     if coverage:
         snapshot["chapters"], snapshot["sources"]["coverage"]["exportedAt"] = coverage
     return snapshot, errors
