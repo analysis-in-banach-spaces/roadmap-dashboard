@@ -164,6 +164,11 @@ function renderRank() {
   const table = baseTable("Contributors", headers);
   table.tHead.rows[0].lastChild.title = "Closed unmerged";
   const ranking = leaderboard(snapshot.records, chapter);
+  if (!ranking.length) {
+    const cell = table.tBodies[0].insertRow().insertCell();
+    cell.colSpan = headers.length;
+    cell.textContent = "No contributors have landed an implementation PR here yet.";
+  }
   for (const r of ranking) {
     const tr = table.tBodies[0].insertRow();
     const who = make("td", displayName(r.author), "author");
@@ -188,7 +193,7 @@ function renderRank() {
       );
   }
   const total = table.createTFoot().insertRow();
-  const label = make("th", "All contributors");
+  const label = make("th", "All implementation PRs");
   label.colSpan = 2;
   label.scope = "row";
   total.append(label);
@@ -196,8 +201,9 @@ function renderRank() {
     const count = ranking.reduce((sum, r) => sum + r.chapters[n], 0);
     total.append(countCell(count, `All contributors, chapter ${n}, landed`, { chapter: n, status: "landed" }));
   }
+  const implementations = snapshot.records.filter((r) => r.kind === "implementation" && (!chapter || r.chapter === chapter));
   for (const status of Object.keys(statuses)) {
-    const count = ranking.reduce((sum, r) => sum + r[status], 0);
+    const count = implementations.filter((r) => r.status === status).length;
     total.append(countCell(count, `All contributors, ${statuses[status]}`, { chapter, status }, status === "landed"));
   }
   byId("rank-table").replaceChildren(table);

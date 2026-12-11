@@ -30,9 +30,9 @@ export function leaderboard(records, chapter = 0) {
     entry[row.status]++;
     if (row.status === "landed") entry.chapters[row.chapter]++;
   }
-  const ordered = [...authors.values()].sort(
-    (a, b) => b.landed - a.landed || a.author.localeCompare(b.author, "en", { sensitivity: "base" }),
-  );
+  const ordered = [...authors.values()]
+    .filter((entry) => entry.landed > 0)
+    .sort((a, b) => b.landed - a.landed || a.author.localeCompare(b.author, "en", { sensitivity: "base" }));
   let rank = 0;
   for (let i = 0; i < ordered.length; i++) {
     if (!i || ordered[i - 1].landed !== ordered[i].landed) rank = i + 1;

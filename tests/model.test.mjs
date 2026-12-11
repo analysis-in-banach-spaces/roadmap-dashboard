@@ -65,17 +65,16 @@ test("historical contributor rankings and drill-down agree for every cell", () =
     ["tauceti-ai-for-science", 2, 1, 0],
     ["mm3141-bot", 1, 0, 0],
     ["pimotte-agent", 1, 12, 1],
-    ["chrisflav", 0, 1, 0],
-    ["MatyMal", 0, 3, 1],
-    ["sflicht", 0, 1, 0],
-    ["Vilin97", 0, 0, 1],
   ];
   assert.deepEqual(
     leaderboard(records).map((r) => [r.author, r.landed, r.open, r.closed]),
     expected,
   );
   for (const chapter of [0, ...chapterNumbers]) {
-    for (const r of leaderboard(records, chapter)) {
+    const ranking = leaderboard(records, chapter);
+    const landed = matching(records, { ...empty, chapter, status: "landed", kind: "implementation" });
+    assert.deepEqual(new Set(ranking.map((r) => r.author)), new Set(landed.map((r) => r.author)));
+    for (const r of ranking) {
       for (const status of ["landed", "open", "closed"]) {
         assert.equal(
           matching(records, { ...empty, author: r.author, chapter, status, kind: "implementation" }).length,
