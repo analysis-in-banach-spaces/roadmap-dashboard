@@ -16,5 +16,23 @@
       "label": "Approved by bjbraams",
       "url": "https://github.com/TauCetiProject/TauCetiRoadmap/pull/4937#pullrequestreview-6294503543"
     }
+  },
+  {
+    "chapter": 5,
+    "kind": "roadmap",
+    "author": "elorist",
+    "forge": "github",
+    "number": 5338,
+    "title": "Add roadmap for the Hilbert transform and Littlewood–Paley theory",
+    "url": "https://github.com/TauCetiProject/TauCetiRoadmap/pull/5338",
+    "status": "landed",
+    "openedAt": "2026-12-10T21:50:16Z",
+    "closedAt": "2026-12-12T07:26:13Z",
+    "landedAt": "2026-12-12T07:26:13Z",
+    "reviewer": "bjbraams",
+    "evidence": {
+      "label": "Approved by bjbraams",
+      "url": "https://github.com/TauCetiProject/TauCetiRoadmap/pull/5338#pullrequestreview-6311507901"
+    }
   }
 ]

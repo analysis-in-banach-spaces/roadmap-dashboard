@@ -36,11 +36,14 @@ class DashboardTest(unittest.TestCase):
         self.assertEqual(sources.assigned_chapter(issue), 2)
         issue["body"] = "Roadmap: UMDSpaces"
         self.assertEqual(sources.assigned_chapter(issue), 4)
+        issue["body"] = '<!--tauceti-target:v1 {"focus":"HilbertTransformAndLittlewoodPaleyTheory","id":"1.1"}-->'
+        self.assertEqual(sources.assigned_chapter(issue), 5)
 
     def test_new_topic_backfills_each_forge_once(self):
         end = sources.parse_time("2026-12-11T12:00:00Z")
         for forge in ("github", "forgejo"):
-            meta = {"lastFull": sources.stamp(end), "lastSuccess": sources.stamp(end)}
+            meta = {"lastFull": sources.stamp(end), "lastSuccess": sources.stamp(end),
+                    "topics": [sources.TOPICS[n] for n in (1, 2, 3, 4)]}
             snapshot = {"records": [], "sources": {forge: meta}}
             with patch.object(sources, "discover", return_value=[]) as discover:
                 collect.sync_forge(snapshot, forge, {}, end, False)
@@ -99,12 +102,13 @@ class DashboardTest(unittest.TestCase):
             result, errors = collect.refresh(self.seed)
             replay, _ = collect.refresh(result)
         self.assertEqual(self.seed["records"], old)
-        self.assertEqual(result["records"][:-1], old)
-        roadmap = result["records"][-1]
-        self.assertEqual((roadmap["chapter"], roadmap["kind"], roadmap["number"], roadmap["reviewer"]),
-                         (4, "roadmap", 4937, "bjbraams"))
-        self.assertEqual(roadmap["events"], [{"type": "opened", "at": roadmap["openedAt"]},
-                                             {"type": "landed", "at": roadmap["landedAt"]}])
+        self.assertEqual(result["records"][:len(old)], old)
+        additions = result["records"][len(old):]
+        self.assertEqual([(r["chapter"], r["kind"], r["number"], r["reviewer"]) for r in additions],
+                         [(4, "roadmap", 4937, "bjbraams"), (5, "roadmap", 5338, "bjbraams")])
+        for roadmap in additions:
+            self.assertEqual(roadmap["events"], [{"type": "opened", "at": roadmap["openedAt"]},
+                                                 {"type": "landed", "at": roadmap["landedAt"]}])
         self.assertEqual(replay["records"], result["records"])
         self.assertEqual(errors, ["github", "forgejo"])
         self.assertEqual(result["sources"]["github"]["lastSuccess"], self.seed["baselineAt"])

@@ -12,6 +12,7 @@
   --blue: #90baff;
   --red: #f3a18d;
   --amber: #ebc078;
+  --violet: #c9abf5;
   --serif: "STIX Two Text", Georgia, "Times New Roman", serif;
   --sans: Inter, "Segoe UI", Arial, sans-serif;
 }
@@ -223,7 +224,7 @@ h3 {
 }
 .cards {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 1rem;
   margin-bottom: 1.15rem;
 }
@@ -248,6 +249,9 @@ h3 {
 }
 .ch4 {
   --accent: var(--amber);
+}
+.ch5 {
+  --accent: var(--violet);
 }
 .card .section-label {
   color: var(--accent);

@@ -10,7 +10,13 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
-TOPICS = {1: "BochnerSpaces", 2: "OperatorsOnBochnerSpaces", 3: "BanachValuedMartingales", 4: "UMDSpaces"}
+TOPICS = {
+    1: "BochnerSpaces",
+    2: "OperatorsOnBochnerSpaces",
+    3: "BanachValuedMartingales",
+    4: "UMDSpaces",
+    5: "HilbertTransformAndLittlewoodPaleyTheory",
+}
 CHAPTER = {name.casefold(): n for n, name in TOPICS.items()}
 LIBRARY = "TauCetiProject/TauCeti"
 GH = "https://api.github.com"

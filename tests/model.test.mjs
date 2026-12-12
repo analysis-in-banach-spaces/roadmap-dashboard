@@ -86,18 +86,22 @@ test("historical contributor rankings and drill-down agree for every cell", () =
 });
 test("date range preserves cumulative totals and PR number search", () => {
   for (const range of ["all", "30", "7"]) {
-    assert.deepEqual(series(records, seed.cutoff, range).at(-1).counts, [98, 61, 0, 0]);
+    assert.deepEqual(series(records, seed.cutoff, range).at(-1).counts, [98, 61, 0, 0, 0]);
   }
   assert.equal(matching(records, { ...empty, search: "#52818" })[0].author, "jmamvanneerven");
 });
 
-test("chapter four credits the roadmap separately from implementation landings", () => {
-  const [approval] = JSON.parse(fs.readFileSync(new URL("../data/roadmap-additions.json", import.meta.url)));
-  const roadmap = { ...approval, events: [{ at: approval.landedAt }] };
-  const implementation = { ...roadmap, number: 123, kind: "implementation" };
-  assert.deepEqual(leaderboard([roadmap], 4), []);
-  const both = [roadmap, implementation];
-  assert.deepEqual(leaderboard(both, 4)[0].chapters, [0, 0, 0, 0, 1]);
-  assert.deepEqual(series(both, approval.landedAt, "7").at(-1).counts, [0, 0, 0, 1]);
-  assert.deepEqual(matching(both, { ...empty, chapter: "4", kind: "roadmap" }), [roadmap]);
+test("new chapters credit the roadmap separately from implementation landings", () => {
+  const approvals = JSON.parse(fs.readFileSync(new URL("../data/roadmap-additions.json", import.meta.url)));
+  for (const approval of approvals) {
+    const chapter = approval.chapter;
+    const roadmap = { ...approval, events: [{ at: approval.landedAt }] };
+    const implementation = { ...roadmap, number: 123, kind: "implementation" };
+    assert.deepEqual(leaderboard([roadmap], chapter), []);
+    const both = [roadmap, implementation];
+    const counts = chapterNumbers.map((n) => Number(n === chapter));
+    assert.deepEqual(leaderboard(both, chapter)[0].chapters, [0, ...counts]);
+    assert.deepEqual(series(both, approval.landedAt, "7").at(-1).counts, counts);
+    assert.deepEqual(matching(both, { ...empty, chapter, kind: "roadmap" }), [roadmap]);
+  }
 });

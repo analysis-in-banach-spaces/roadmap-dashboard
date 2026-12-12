@@ -1,4 +1,7 @@
-export const chapters = ["", "Bochner spaces", "Operators on Bochner spaces", "Banach-valued martingales", "UMD spaces"];
+export const chapters = [
+  "", "Bochner spaces", "Operators on Bochner spaces", "Banach-valued martingales", "UMD spaces",
+  "Hilbert transform and Littlewood–Paley theory",
+];
 export const chapterNumbers = chapters.slice(1).map((_, i) => i + 1);
 export const statuses = { landed: "Landed", open: "Open", closed: "Closed unmerged" };
 export const people = { elorist: "Emiel Lorist", jmamvanneerven: "Jan van Neerven" };

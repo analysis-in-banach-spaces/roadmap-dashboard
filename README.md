@@ -2,7 +2,7 @@
 
 [Open the dashboard](https://analysis-in-banach-spaces.github.io/roadmap-dashboard/)
 
-The dashboard follows the first four Volume I roadmaps in Tau Ceti, from Bochner spaces to UMD spaces. Each implementation pull request is credited once to its submitting account and primary chapter. The PR ledger links to every source and includes the original roadmap submissions and their approvals.
+The dashboard follows the first five Volume I roadmaps in Tau Ceti, from Bochner spaces through the Hilbert transform and Littlewood–Paley theory. Each implementation pull request is credited once to its submitting account and primary chapter. The PR ledger links to every source and includes the original roadmap submissions and their approvals.
 
 ## Data and updates
 
