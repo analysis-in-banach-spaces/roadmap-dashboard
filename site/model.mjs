@@ -1,8 +1,13 @@
 export const chapters = [
   "", "Bochner spaces", "Operators on Bochner spaces", "Banach-valued martingales", "UMD spaces",
   "Hilbert transform and Littlewood–Paley theory",
+  "Random sums in Banach spaces", "Type and cotype of Banach spaces",
 ];
 export const chapterNumbers = chapters.slice(1).map((_, i) => i + 1);
+export const volumes = [
+  { title: "Volume I", numbers: chapterNumbers.slice(0, 5) },
+  { title: "Volume II", numbers: chapterNumbers.slice(5) },
+];
 export const statuses = { landed: "Landed", open: "Open", closed: "Closed unmerged" };
 export const people = { elorist: "Emiel Lorist", jmamvanneerven: "Jan van Neerven" };
 export const displayName = (account) => people[account] || account;

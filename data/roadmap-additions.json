@@ -34,5 +34,38 @@
       "label": "Approved by bjbraams",
       "url": "https://github.com/TauCetiProject/TauCetiRoadmap/pull/5338#pullrequestreview-6311507901"
     }
+  },
+  {
+    "chapter": 6,
+    "kind": "roadmap",
+    "author": "elorist",
+    "forge": "github",
+    "number": 6309,
+    "title": "Add roadmap for random sums in Banach spaces",
+    "url": "https://github.com/TauCetiProject/TauCetiRoadmap/pull/6309",
+    "status": "landed",
+    "openedAt": "2026-12-14T18:53:55Z",
+    "closedAt": "2026-12-16T08:34:15Z",
+    "landedAt": "2026-12-16T08:34:15Z",
+    "reviewer": "bjbraams",
+    "evidence": {
+      "label": "Approved by bjbraams",
+      "url": "https://github.com/TauCetiProject/TauCetiRoadmap/pull/6309#pullrequestreview-6366617142"
+    }
+  },
+  {
+    "chapter": 7,
+    "kind": "roadmap",
+    "author": "elorist",
+    "forge": "github",
+    "number": 6632,
+    "title": "Add roadmap for type and cotype of Banach spaces",
+    "url": "https://github.com/TauCetiProject/TauCetiRoadmap/pull/6632",
+    "status": "open",
+    "openedAt": "2026-12-16T07:20:47Z",
+    "evidence": {
+      "label": "Pull request",
+      "url": "https://github.com/TauCetiProject/TauCetiRoadmap/pull/6632"
+    }
   }
 ]

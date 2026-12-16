@@ -16,12 +16,15 @@ TOPICS = {
     3: "BanachValuedMartingales",
     4: "UMDSpaces",
     5: "HilbertTransformAndLittlewoodPaleyTheory",
+    6: "RandomSums",
+    7: "TypeCotype",
 }
 CHAPTER = {name.casefold(): n for n, name in TOPICS.items()}
 LIBRARY = "TauCetiProject/TauCeti"
 GH = "https://api.github.com"
 FORGE = "https://git.taucetiproject.org"
 FJ = f"{FORGE}/api/v1/repos/{LIBRARY}"
+ROADMAP_PULLS = f"{GH}/repos/TauCetiProject/TauCetiRoadmap/pulls"
 ROADMAP = "https://github.com/TauCetiProject/TauCetiRoadmap/blob/main/TauCetiRoadmap"
 RAW = "https://raw.githubusercontent.com/TauCetiProject/TauCetiRoadmap/main/TauCetiRoadmap"
 PROGRESS = "https://taucetiproject.org/static/progress.json"
@@ -184,7 +187,7 @@ def unassessed_roadmap(name):
             "readme_sha": hashlib.sha256(readme.encode()).hexdigest()}
 
 
-def assessments(previous=()):
+def assessments(previous=(), unpublished=()):
     payload = get(PROGRESS)
     rows = {r["name"]: r for r in payload["rows"] if r["name"] in TOPICS.values()}
     assessed = {chapter["topic"] for chapter in previous if chapter["assessmentAt"]}
@@ -194,6 +197,9 @@ def assessments(previous=()):
         if row is None:
             if name in assessed:
                 raise ValueError(f"Previously assessed roadmap missing from export: {name}")
+            if chapter in unpublished:
+                # A proposal has no README on main until it merges.
+                continue
             row = unassessed_roadmap(name)
         ids, titles, states = row["layer_ids"], row["layers"], row["states"]
         if not len(ids) == len(titles) == len(states) or not ids or not set(states) <= STATES:

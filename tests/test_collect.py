@@ -38,12 +38,16 @@ class DashboardTest(unittest.TestCase):
         self.assertEqual(sources.assigned_chapter(issue), 4)
         issue["body"] = '<!--tauceti-target:v1 {"focus":"HilbertTransformAndLittlewoodPaleyTheory","id":"1.1"}-->'
         self.assertEqual(sources.assigned_chapter(issue), 5)
+        issue["body"] = "Roadmap: RandomSums"
+        self.assertEqual(sources.assigned_chapter(issue), 6)
+        issue["body"] = '<!--tauceti-target:v1 {"focus":"TypeCotype","id":"1.1"}-->'
+        self.assertEqual(sources.assigned_chapter(issue), 7)
 
     def test_new_topic_backfills_each_forge_once(self):
         end = sources.parse_time("2026-12-11T12:00:00Z")
         for forge in ("github", "forgejo"):
             meta = {"lastFull": sources.stamp(end), "lastSuccess": sources.stamp(end),
-                    "topics": [sources.TOPICS[n] for n in (1, 2, 3, 4)]}
+                    "topics": [sources.TOPICS[n] for n in (1, 2, 3, 4, 5)]}
             snapshot = {"records": [], "sources": {forge: meta}}
             with patch.object(sources, "discover", return_value=[]) as discover:
                 collect.sync_forge(snapshot, forge, {}, end, False)
@@ -63,6 +67,35 @@ class DashboardTest(unittest.TestCase):
         self.assertEqual(chapter["roadmapUrl"], f"{sources.ROADMAP}/UMDSpaces/README.md")
         self.assertEqual([(layer["title"], layer["state"]) for layer in chapter["layers"]],
                          [("Layer 1: Finite tests", "unassessed"), ("Layer 2: Decompositions", "unassessed")])
+
+    def test_proposal_does_not_block_published_layers(self):
+        payload = {"rows": [], "exported_at": "2026-12-16T03:07:43Z"}
+        with patch.dict(sources.TOPICS, {6: "RandomSums", 7: "TypeCotype"}, clear=True), \
+                patch.object(sources, "get", side_effect=[payload, "## Layer 1: Random sums\n", None]):
+            chapters, _ = sources.assessments(unpublished={7})
+        self.assertEqual([c["chapter"] for c in chapters], [6])
+        self.assertEqual(chapters[0]["layers"][0]["state"], "unassessed")
+
+    def test_proposal_automatically_picks_up_merge_and_approval_once(self):
+        submissions = collect.load_json(collect.ROOT / "data/roadmap-additions.json")
+        proposal = next(r for r in submissions if r["chapter"] == 7)
+        proposal["events"] = collect.initial_events(proposal)
+        when = "2026-12-17T12:00:00Z"
+        snapshot = {"records": [proposal], "sources": {"github": {"lastSuccess": when}}}
+        end = sources.parse_time(when)
+        pr = {"title": proposal["title"], "state": "closed", "base": {"ref": "main"},
+              "merged_at": when, "closed_at": when, "updated_at": when}
+        review = {"state": "APPROVED", "user": {"login": "reviewer"}, "html_url": proposal["url"] + "#review"}
+        with patch.object(sources, "discover", return_value=[]), \
+                patch.object(sources, "get", side_effect=[pr, [review]]) as get:
+            collect.sync_forge(snapshot, "github", {}, end, False)
+            collect.sync_forge(snapshot, "github", {}, end, False)
+        self.assertEqual(get.call_count, 2)
+        self.assertEqual(get.call_args_list[0].args[0], f"{sources.ROADMAP_PULLS}/6632")
+        row, = snapshot["records"]
+        self.assertEqual((row["status"], row["reviewer"], row["landedAt"]), ("landed", "reviewer", when))
+        self.assertEqual(row["evidence"]["url"], review["html_url"])
+        self.assertEqual([e["type"] for e in row["events"]], ["opened", "landed"])
 
     def test_queue_landing_and_replay(self):
         proof = ({"label": "Queue", "url": self.jan["url"] + "#issuecomment-1"}, self.issue["closed_at"])
@@ -104,11 +137,13 @@ class DashboardTest(unittest.TestCase):
         self.assertEqual(self.seed["records"], old)
         self.assertEqual(result["records"][:len(old)], old)
         additions = result["records"][len(old):]
-        self.assertEqual([(r["chapter"], r["kind"], r["number"], r["reviewer"]) for r in additions],
-                         [(4, "roadmap", 4937, "bjbraams"), (5, "roadmap", 5338, "bjbraams")])
-        for roadmap in additions:
+        self.assertEqual([(r["chapter"], r["kind"], r["number"], r.get("reviewer")) for r in additions],
+                         [(4, "roadmap", 4937, "bjbraams"), (5, "roadmap", 5338, "bjbraams"),
+                          (6, "roadmap", 6309, "bjbraams"), (7, "roadmap", 6632, None)])
+        for roadmap in additions[:-1]:
             self.assertEqual(roadmap["events"], [{"type": "opened", "at": roadmap["openedAt"]},
                                                  {"type": "landed", "at": roadmap["landedAt"]}])
+        self.assertEqual(additions[-1]["events"], [{"type": "opened", "at": additions[-1]["openedAt"]}])
         self.assertEqual(replay["records"], result["records"])
         self.assertEqual(errors, ["github", "forgejo"])
         self.assertEqual(result["sources"]["github"]["lastSuccess"], self.seed["baselineAt"])

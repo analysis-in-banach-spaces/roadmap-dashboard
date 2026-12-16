@@ -1,4 +1,4 @@
-import { chapterNumbers, chapters, displayName, leaderboard, matching, refreshStatus, series, statuses } from "./model.mjs";
+import { chapterNumbers, chapters, displayName, leaderboard, matching, refreshStatus, series, statuses, volumes } from "./model.mjs";
 import { historyChart } from "./chart.mjs";
 import { newerSnapshot, readPublication } from "./publication.mjs";
 
@@ -120,13 +120,24 @@ function baseTable(label, headers) {
   return table;
 }
 
-function renderCards() {
-  const cards = byId("cards");
-  cards.replaceChildren();
-  chapterNumbers.forEach((chapter) => {
+function roadmapFor(chapter) {
+  return snapshot.records.find((r) => r.chapter === chapter && r.kind === "roadmap");
+}
+
+function renderVolume({ title, numbers }, index) {
+  const volume = make("section");
+  const label = make("h2", title, "volume-title");
+  label.id = "volume-" + (index + 1);
+  volume.setAttribute("aria-labelledby", label.id);
+  const cards = make("div", undefined, "cards");
+  cards.style.setProperty("--columns", numbers.length);
+  for (const chapter of numbers) {
     const rows = snapshot.records.filter((r) => r.chapter === chapter && r.kind === "implementation");
     const card = make("article", undefined, "card ch" + chapter);
-    const heading = make("h2");
+    const caption = make("p", "Chapter " + chapter, "section-label");
+    const roadmap = roadmapFor(chapter);
+    if (roadmap?.status === "open") caption.append(link("Roadmap under review", roadmap.url));
+    const heading = make("h3");
     const anchor = link(chapters[chapter], "#layer-" + chapter);
     anchor.addEventListener("click", () => {
       const details = byId("layer-" + chapter);
@@ -145,9 +156,11 @@ function renderCards() {
       metric.append(make("strong", count), make("span", label));
       metrics.append(metric);
     }
-    card.append(make("p", "Chapter " + chapter, "section-label"), heading, metrics);
+    card.append(caption, heading, metrics);
     cards.append(card);
-  });
+  }
+  volume.append(label, cards);
+  return volume;
 }
 
 function renderRank() {
@@ -224,29 +237,36 @@ function renderLayers() {
   const container = byId("layers");
   const expanded = new Set([...container.querySelectorAll("details[open]")].map((n) => n.id));
   container.replaceChildren();
-  if (!snapshot.chapters.length) {
-    container.append(make("p", "Waiting for the first successful roadmap data check."));
-    return;
-  }
-  for (const chapter of snapshot.chapters) {
+  for (const number of chapterNumbers) {
+    const chapter = snapshot.chapters.find((c) => c.chapter === number);
+    const layers = chapter?.layers ?? [];
     const counts = {};
-    for (const layer of chapter.layers) counts[layer.state] = (counts[layer.state] || 0) + 1;
+    for (const layer of layers) counts[layer.state] = (counts[layer.state] || 0) + 1;
     const details = make("details");
-    details.id = "layer-" + chapter.chapter;
+    details.id = "layer-" + number;
     details.open = expanded.has(details.id) || (firstRender && location.hash === "#" + details.id);
     const summary = make("summary");
     const title = make("span", undefined, "section-title");
-    title.append(make("small", "Ch. " + chapter.chapter), " ", chapters[chapter.chapter]);
+    title.append(make("small", "Ch. " + number), " ", chapters[number]);
     const track = make("span", undefined, "track");
     track.setAttribute("aria-hidden", "true");
-    for (const layer of chapter.layers) track.append(make("span", undefined, layer.state));
+    for (const layer of layers) track.append(make("span", undefined, layer.state));
     const parts = Object.keys(layerNames)
       .filter((key) => counts[key])
       .map((key) => counts[key] + " " + key);
-    summary.append(title, track, make("span", parts.join(" · "), "layer-summary"));
     const body = make("div", undefined, "layer-detail");
     const meta = make("p", undefined, "layer-meta");
-    if (chapter.assessmentAt) {
+    if (!chapter) {
+      const roadmap = roadmapFor(number);
+      if (roadmap && roadmap.status !== "landed") {
+        parts.push(roadmap.status === "open" ? "Roadmap under review" : "Roadmap closed unmerged");
+        meta.append(link("View roadmap proposal #" + roadmap.number, roadmap.url));
+      } else {
+        parts.push("Awaiting roadmap data");
+        meta.append("No roadmap data yet. ");
+        if (roadmap) meta.append(link("View roadmap submission", roadmap.url));
+      }
+    } else if (chapter.assessmentAt) {
       meta.append(
         link("Assessment of " + shortDate.format(new Date(chapter.assessmentAt)), chapter.reportUrl),
       );
@@ -260,9 +280,10 @@ function renderLayers() {
         );
       meta.append(" · ");
     } else meta.append("Awaiting the first roadmap assessment. ");
-    meta.append(link("Read the roadmap", chapter.roadmapUrl));
+    if (chapter) meta.append(link("Read the roadmap", chapter.roadmapUrl));
+    summary.append(title, track, make("span", parts.join(" · "), "layer-summary"));
     const list = make("ul");
-    for (const layer of chapter.layers) {
+    for (const layer of layers) {
       const item = make("li");
       item.append(
         make("span", layerNames[layer.state], "badge " + layer.state),
@@ -271,7 +292,8 @@ function renderLayers() {
       if (layer.remaining) item.append(make("p", layer.remaining));
       list.append(item);
     }
-    body.append(meta, list);
+    body.append(meta);
+    if (layers.length) body.append(list);
     details.append(summary, body);
     container.append(details);
   }
@@ -350,11 +372,9 @@ function renderSources() {
     .filter((item) => item.kind === "roadmap")
     .sort((a, b) => a.chapter - b.chapter)) {
     const item = make("li");
-    item.append(
-      link("Chapter " + r.chapter, r.url),
-      " submitted by " + displayName(r.author) + ", approved by ",
-      link(r.reviewer, r.evidence.url),
-    );
+    item.append(link("Chapter " + r.chapter, r.url), " submitted by " + displayName(r.author));
+    if (r.reviewer) item.append(", approved by ", link(r.reviewer, r.evidence.url));
+    else item.append(" · " + statuses[r.status]);
     credits.append(item);
   }
   times.replaceChildren();
@@ -381,7 +401,7 @@ function render() {
     const query = new URLSearchParams(location.search);
     for (const [key, id] of Object.entries(filterInputs)) if (query.has(key)) byId(id).value = query.get(key);
   }
-  renderCards();
+  byId("cards").replaceChildren(...volumes.map(renderVolume));
   renderRank();
   renderLayers();
   renderHistory();

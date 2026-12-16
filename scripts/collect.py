@@ -93,19 +93,44 @@ def sync_record(forge, issue, previous, report_chapter, full):
     labels = {l["name"] for l in issue.get("labels", [])}
     if status == "open":
         row["reviewLabel"] = next((name for name in REVIEW_LABELS if name in labels), None)
+    row["events"] = transitions(previous, row)
+    return row
+
+
+def transitions(previous, row):
     events = list(previous["events"]) if previous else [{"type": "opened", "at": row["openedAt"]}]
     old_status = previous["status"] if previous else "open"
+    status = row["status"]
     if old_status != status:
         if status == "landed" and events[-1]["type"] == "closed":
             events.pop()  # A late queue receipt resolves the same closure.
         if status == "open":
-            events.append({"type": "reopened", "at": updated, "observed": True})
+            events.append({"type": "reopened", "at": row["updatedAt"], "observed": True})
         else:
-            when = landed_at or closed
+            when = row.get("landedAt") or row.get("closedAt")
             if not when:
-                raise ValueError(f"Missing transition time for {url}")
+                raise ValueError(f"Missing transition time for {row['url']}")
             events.append({"type": status, "at": when})
-    row["events"] = events
+    return events
+
+
+def sync_roadmap(previous):
+    """Track a submitted roadmap until it lands, independently of implementation PRs."""
+    url = f"{sources.ROADMAP_PULLS}/{previous['number']}"
+    pr = sources.get(url)
+    row = {**previous, "title": pr["title"], "status": pr["state"], "updatedAt": normalized(pr["updated_at"])}
+    if pr["closed_at"]:
+        row["closedAt"] = normalized(pr["closed_at"])
+    else:
+        row.pop("closedAt", None)
+    if pr["merged_at"] and pr["base"]["ref"] == "main":
+        row.update(status="landed", landedAt=normalized(pr["merged_at"]),
+                   evidence={"label": "Merged into main", "url": row["url"]})
+        for review in sources.paged(url + "/reviews", {}, 100, "per_page"):
+            if review["state"] == "APPROVED":
+                row["reviewer"] = review["user"]["login"]
+                row["evidence"] = {"label": "Approved by " + row["reviewer"], "url": review["html_url"]}
+    row["events"] = transitions(previous, row)
     return row
 
 
@@ -127,7 +152,11 @@ def sync_forge(snapshot, forge, reports, end, force_full):
         row = sync_record(forge, issue, known.get(number), reports.get(number), full)
         if row:
             rows[number] = row
-    snapshot["records"] = [r for r in snapshot["records"] if r["forge"] != forge or r["kind"] != "implementation"] + list(rows.values())
+    retained = [r for r in snapshot["records"] if r["forge"] != forge or r["kind"] != "implementation"]
+    if forge == "github":
+        retained = [sync_roadmap(r) if r["kind"] == "roadmap" and r["status"] != "landed" else r
+                    for r in retained]
+    snapshot["records"] = retained + list(rows.values())
     if full:
         meta["lastFull"] = sources.stamp(end)
         meta["topics"] = topics
@@ -162,7 +191,8 @@ def refresh(snapshot, force_full=False):
     reports = run("reports", sources.report_landings) or {"github": {}, "forgejo": {}}
     for forge in ("github", "forgejo"):
         run(forge, lambda: sync_forge(snapshot, forge, reports[forge], end, force_full))
-    coverage = run("coverage", lambda: sources.assessments(snapshot["chapters"]))
+    unpublished = {r["chapter"] for r in snapshot["records"] if r["kind"] == "roadmap" and r["status"] != "landed"}
+    coverage = run("coverage", lambda: sources.assessments(snapshot["chapters"], unpublished))
     if coverage:
         snapshot["chapters"], snapshot["sources"]["coverage"]["exportedAt"] = coverage
     return snapshot, errors
