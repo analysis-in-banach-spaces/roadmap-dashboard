@@ -67,5 +67,23 @@
       "label": "Pull request",
       "url": "https://github.com/TauCetiProject/TauCetiRoadmap/pull/6632"
     }
+  },
+  {
+    "chapter": 8,
+    "kind": "roadmap",
+    "author": "elorist",
+    "forge": "github",
+    "number": 7177,
+    "title": "Add roadmap for R-boundedness of operator families",
+    "url": "https://github.com/TauCetiProject/TauCetiRoadmap/pull/7177",
+    "status": "landed",
+    "openedAt": "2026-12-18T00:56:37Z",
+    "closedAt": "2026-12-19T16:44:15Z",
+    "landedAt": "2026-12-19T16:44:15Z",
+    "reviewer": "bjbraams",
+    "evidence": {
+      "label": "Approved by bjbraams",
+      "url": "https://github.com/TauCetiProject/TauCetiRoadmap/pull/7177#pullrequestreview-6424656309"
+    }
   }
 ]

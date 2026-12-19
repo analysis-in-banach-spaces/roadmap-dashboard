@@ -18,6 +18,7 @@ TOPICS = {
     5: "HilbertTransformAndLittlewoodPaleyTheory",
     6: "RandomSums",
     7: "TypeCotype",
+    8: "RBoundedness",
 }
 CHAPTER = {name.casefold(): n for n, name in TOPICS.items()}
 LIBRARY = "TauCetiProject/TauCeti"

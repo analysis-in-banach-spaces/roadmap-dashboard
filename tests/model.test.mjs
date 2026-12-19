@@ -8,12 +8,14 @@ const seed = JSON.parse(fs.readFileSync(new URL("../data/baseline.json", import.
 const records = seed.records.map((r) => ({ ...r, events: [{ at: r.closedAt || r.openedAt }] }));
 const empty = { chapter: "", author: "", status: "", kind: "", search: "" };
 
-test("Volume II starts its own row with Chapters 6 and 7", () => {
+test("Volume II has its own row for Chapters 6–8", () => {
   assert.deepEqual(volumes, [
     { title: "Volume I", numbers: [1, 2, 3, 4, 5] },
-    { title: "Volume II", numbers: [6, 7] },
+    { title: "Volume II", numbers: [6, 7, 8] },
   ]);
-  assert.deepEqual(chapters.slice(6), ["Random sums in Banach spaces", "Type and cotype of Banach spaces"]);
+  assert.deepEqual(chapters.slice(6), [
+    "Random sums in Banach spaces", "Type and cotype of Banach spaces", "R-boundedness of operator families",
+  ]);
 });
 
 test("manual checks read GitHub and stale Pages snapshots recover from the data branch", async () => {
@@ -94,7 +96,7 @@ test("historical contributor rankings and drill-down agree for every cell", () =
 });
 test("date range preserves cumulative totals and PR number search", () => {
   for (const range of ["all", "30", "7"]) {
-    assert.deepEqual(series(records, seed.cutoff, range).at(-1).counts, [98, 61, 0, 0, 0, 0, 0]);
+    assert.deepEqual(series(records, seed.cutoff, range).at(-1).counts, [98, 61, 0, 0, 0, 0, 0, 0]);
   }
   assert.equal(matching(records, { ...empty, search: "#52818" })[0].author, "jmamvanneerven");
 });

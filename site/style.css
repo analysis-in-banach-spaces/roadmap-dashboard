@@ -15,6 +15,7 @@
   --violet: #c9abf5;
   --cyan: #6ed8ed;
   --pink: #f0a3ce;
+  --lime: #b6d982;
   --serif: "STIX Two Text", Georgia, "Times New Roman", serif;
   --sans: Inter, "Segoe UI", Arial, sans-serif;
 }
@@ -196,6 +197,7 @@ h3 {
   flex-shrink: 0;
 }
 .sync-label {
+  max-width: 20rem;
   font-weight: 650;
   color: var(--green);
 }
@@ -269,6 +271,9 @@ h3 {
 }
 .ch7 {
   --accent: var(--pink);
+}
+.ch8 {
+  --accent: var(--lime);
 }
 .card .section-label {
   display: flex;
@@ -809,6 +814,18 @@ footer span {
     display: none;
   }
 }
+@media (max-width: 700px) {
+  .leaderboard th,
+  .leaderboard td {
+    padding: 0.4rem 0.2rem;
+  }
+  .leaderboard th {
+    font-size: 0.73rem;
+  }
+  .leaderboard table {
+    font-size: 0.81rem;
+  }
+}
 @media (max-width: 600px) {
   .wrap {
     width: calc(100% - 1.6rem);
@@ -886,16 +903,6 @@ footer span {
   }
   .panel {
     padding: 1rem 0.8rem;
-  }
-  .leaderboard th,
-  .leaderboard td {
-    padding: 0.4rem 0.2rem;
-  }
-  .leaderboard th {
-    font-size: 0.73rem;
-  }
-  .leaderboard table {
-    font-size: 0.81rem;
   }
   .panel-top {
     align-items: flex-start;

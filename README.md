@@ -2,7 +2,7 @@
 
 [Open the dashboard](https://analysis-in-banach-spaces.github.io/roadmap-dashboard/)
 
-The dashboard follows Chapters 1–5 of Volume I and the first two chapters of Volume II, Random sums in Banach spaces (Chapter 6) and Type and cotype of Banach spaces (Chapter 7). Each volume has its own row. Each implementation pull request is credited once to its submitting account and primary chapter. The PR ledger links to every source and includes the original roadmap submissions and their approvals.
+The dashboard follows Chapters 1–5 of Volume I and Chapters 6–8 of Volume II. Each volume has its own row. Each implementation pull request is credited once to its submitting account and primary chapter. The PR ledger links to every source and includes the original roadmap submissions and their approvals.
 
 ## Data and updates
 
