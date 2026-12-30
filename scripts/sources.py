@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import re
+import sys
 import time
 import urllib.error
 import urllib.parse
@@ -40,11 +41,27 @@ def stamp(value):
     return value.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
+def github_retry_delay(error, attempt):
+    """Distinguish a GitHub rate limit from a permanent 403."""
+    retry = error.headers.get("Retry-After", "")
+    exhausted = error.headers.get("X-RateLimit-Remaining") == "0"
+    reset = error.headers.get("X-RateLimit-Reset", "")
+    if exhausted and reset.isdigit():
+        # Allow one second for rounding at the reset boundary.
+        return max(1, int(reset) - int(time.time()) + 1, int(retry) if retry.isdigit() else 0)
+    if retry.isdigit():
+        return max(1, int(retry))
+    if error.code == 429 or exhausted or b"rate limit" in error.read(4096).lower():
+        return 60 * 2 ** attempt
+    return None
+
+
 def get(url, params=None, *, raw=False, optional=False):
     if params:
         url += "?" + urllib.parse.urlencode(params)
     headers = {"User-Agent": "analysis-in-banach-spaces/roadmap-dashboard"}
-    if urllib.parse.urlsplit(url).hostname == "api.github.com" and os.environ.get("GITHUB_TOKEN"):
+    github = urllib.parse.urlsplit(url).hostname == "api.github.com"
+    if github and os.environ.get("GITHUB_TOKEN"):
         headers["Authorization"] = "Bearer " + os.environ["GITHUB_TOKEN"]
     for attempt in range(3):
         try:
@@ -54,6 +71,17 @@ def get(url, params=None, *, raw=False, optional=False):
         except urllib.error.HTTPError as error:
             if optional and error.code == 404:
                 return None
+            if github and error.code in (403, 429):
+                delay = github_retry_delay(error, attempt)
+                if delay is None:
+                    raise
+                resource = error.headers.get("X-RateLimit-Resource", "API")
+                if delay > 120 or attempt == 2:
+                    print(f"GitHub {resource} rate limit, deferring to next refresh", file=sys.stderr, flush=True)
+                    raise
+                print(f"GitHub {resource} rate limit, retrying in {delay}s", file=sys.stderr, flush=True)
+                time.sleep(delay)
+                continue
             if error.code not in (429, 500, 502, 503, 504) or attempt == 2:
                 raise
             delay = error.headers.get("Retry-After", "")
